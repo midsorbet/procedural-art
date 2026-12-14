@@ -1,3 +1,12 @@
+> [!NOTE]
+> **Fork of [`dogum/procedural-art`](https://github.com/dogum/procedural-art):**
+> Adds the [`wallpapers/`](wallpapers/README.md) real-DEM ordered-dither alpine
+> wallpaper and lockscreen pipeline (with J2000 star fields, 3D Bayer lunar
+> phases, dynamic Light/Dark `.heic` bundles, and lossless
+> [release tarballs](https://github.com/midsorbet/procedural-art/releases/latest)).
+> See [`wallpapers/README.md`](wallpapers/README.md) and
+> [`wallpapers/LICENSE`](wallpapers/LICENSE) for LLM provenance and licensing.
+
 <div align="center">
 
 # procedural-art

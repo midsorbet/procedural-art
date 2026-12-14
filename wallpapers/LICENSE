@@ -1,0 +1,89 @@
+wallpapers/ license (fork additions)
+
+Copyright (c) 2026 midsorbet
+
+SPDX-License-Identifier: MIT OR LicenseRef-VIBE-1.0
+
+Upstream dogum/procedural-art files in this repository remain licensed under
+the Apache License 2.0 (see ../LICENSE at the repository root).
+
+Original fork additions in wallpapers/ (the wallpaper compositions,
+wallpapers/render_wallpapers.py, contact sheet, and documentation) are
+dual-licensed. You may use them under either of these licenses, at your choice:
+
+- the MIT License: LICENSES/MIT.txt
+- the VIBE Permissive License: LICENSES/LicenseRef-VIBE-1.0.txt
+
+You only need to follow the license you choose.
+
+If you choose MIT, the ordinary MIT terms apply: keep the copyright notice and
+the MIT permission notice with all copies or substantial portions.
+
+If you choose VIBE, keep the copyright notice and the VIBE permission notice
+with all copies or substantial portions. VIBE adds one condition that MIT does
+not have. If you redistribute a modified version, you must disclose whether
+large language models (LLMs) were used to generate or assist your
+modifications. If they were, you must give a brief provenance record naming,
+when known, the LLM vendor, the model name, and the model version or date
+(VIBE clause 2).
+
+The VIBE Permissive License is not OSI-approved and is not on the SPDX License
+List. This project identifies it as LicenseRef-VIBE-1.0.
+
+LLM provenance
+--------------
+
+LLMs wrote the renderer script, dynamic HEIC bundling step, composition
+parameters, packaging, and documentation in wallpapers/, steered by the fork
+owner. Provenance record:
+
+- Google Gemini 4 Neon (through Antigravity CLI), 2026-12-13
+- OpenAI Codex (openai-codex/gpt-6.3-astra, through the OMP coding agent), 2026-12-13
+
+Nobody has reviewed the generated code line by line. VIBE clause 3
+(LLM-generated material disclaimer) applies to all of it.
+
+Origin of the VIBE text
+-----------------------
+
+LICENSES/LicenseRef-VIBE-1.0.txt is a copy of the file LICENSE from
+https://github.com/murillo128/vibe-license at commit
+ed34c78d9eb5534c1800daeb7612302f26cd84ab. The copy differs from upstream in
+two ways only:
+
+1. A copyright line was added at the top. The upstream text has no copyright
+   line, but its clause 1 requires "the above copyright notice".
+2. The upstream "LLM GENERATION SUMMARY" block was left out; the provenance
+   record above takes its place.
+
+All other upstream text is unchanged, including its last line,
+"SPDX-License-Identifier: VIBE", which is upstream's own marker. This project's
+own metadata uses LicenseRef-VIBE-1.0 instead.
+
+Third-party material and data attributions
+------------------------------------------
+
+The dual-license choice above covers original material in wallpapers/ only.
+Upstream libraries, elevation datasets, and astronomical catalogs retain their
+own licenses and attribution requirements:
+
+- dogum/procedural-art: wallpapers/render_wallpapers.py imports the DEM loader,
+  landform analysis, perspective projection, floating-horizon hidden-surface
+  removal, and survey ridgeline primitives from procedural-terrain-art
+  (https://github.com/dogum/procedural-art), Apache License 2.0. See
+  ../LICENSE.
+- AWS Terrain Tiles / Mapzen Joerd (s3.amazonaws.com/elevation-tiles-prod):
+  elevation data used to render the mountains and alpine lake basins. Sources
+  include USGS 3DEP (Colorado Front Range / Indian Peaks / Rocky Mountain
+  National Park) and SRTM / GMTED / ETOPO1 (Khumbu Himalaya / Mount Everest).
+  See https://github.com/tilezen/joerd/blob/master/docs/attribution.md.
+- OpenStreetMap contributors (ODbL): summit and viewpoint reference coordinates
+  sourced via dogum/procedural-art peaks.json.
+- Yale Bright Star Catalogue (BSC5P, 5th Revised Ed., via NASA HEASARC):
+  J2000 right ascension, declination, and visual magnitude for the 130 bright
+  stars embedded in wallpapers/render_wallpapers.py and projected onto the
+  Night plates (https://heasarc.gsfc.nasa.gov/W3Browse/star-catalog/bsc5p.html).
+- Visual inspiration: the ordered-dither rock aesthetic of Raycast ray-so
+  PR #488 (E2B partner theme, https://github.com/raycast/ray-so/pull/488) and
+  the engraved survey style of dogum/procedural-art inspired the visual
+  direction; no upstream assets or code from ray-so are redistributed here.
