@@ -64,9 +64,9 @@ From the repository root (with `requirements.txt` installed):
 
 ```bash
 python wallpapers/render_wallpapers.py \
-  --location lake-isabelle --view wide \
+  --location lake-isabelle --scale-style v3 \
   --palette scroll-jade --scroll-frame \
-  --size 2560x1440 --pixel-size 2 \
+  --size 2560x1440 \
   --out work/lake_isabelle_2560x1440_scroll_jade.png
 ```
 
