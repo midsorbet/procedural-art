@@ -28,7 +28,7 @@ terrain engine.
 | 16:9 desktop | `landscape-16x9/` | Lake Isabelle (Indian Peaks, CO) | `scroll-jade` (xuan-paper scroll + visible lake) | `cyber-cobalt` (waxing crescent + Orion/Taurus) | `2560×1440` + dynamic `.heic` |
 | 9:16 portrait | `portrait-9x16/` | Lake Isabelle (Indian Peaks, CO) | `scroll-jade` | `cyber-cobalt` | `1440×2560` + dynamic `.heic` |
 | 16:9 / 9:16 lockscreen | `landscape-16x9/`, `portrait-9x16/` | Mount Everest (Khumbu, Nepal/China) | `scroll-indigo` (archival indigo + vermilion sun) | `solar-amber` (waning crescent + East Khumbu stars) | `2560×1440` (+ dynamic `.heic`), `1440×2560` |
-| 32:9 dual desktop | `dual-32x9/` | Mount Bierstadt & Sawtooth Ridge (CO) | `paper-map` (bright daylight vellum) | `phosphor-jade` (waning gibbous + Summer Triangle) | `5120×1440` + exact `2560×1440` L/R splits |
+| 32:9 dual desktop | `dual-32x9/` | Mount Bierstadt & Sawtooth Ridge (CO) | `paper-map` (daylight vellum + dramatic Risograph pink sun & halftone glow) | `phosphor-jade` (waning gibbous + Summer Triangle) | `5120×1440` + exact `2560×1440` L/R splits |
 | 16:9 lockscreen | `landscape-16x9/` | Frozen Lake / Glacier Gorge (RMNP, CO) | `scroll-jade` (visible Frozen Lake) | `retro-magenta` (first-quarter moon + Sirius/Orion) | `2560×1440` |
 | 3:2 lockscreen | `laptop-3x2/` | Frozen Lake, Lake Isabelle, Mount Everest | `scroll-jade` | `retro-magenta`, `cyber-cobalt`, `solar-amber` | `2256×1504` |
 
@@ -47,7 +47,9 @@ terrain engine.
   Baskerville summit callout dynamically sized per plate and softened on Night
   editions) that never passes through anti-aliasing, then composited with a
   crisp Agg hairline survey ridgeline plate and subtle xuan-paper fiber texture
-  on Day editions.
+  on Day editions. Passing `--riso-glow` adds a two-drum Risograph fluorescent
+  pink sun disc, 15° halftone sky bloom (with organic elliptical dot relief
+  around the Baskerville callout), and sunlit slope overprint blush.
 - **Real night skies**: 130 J2000 bright stars from the
   [Yale Bright Star Catalogue (BSC5P, via NASA HEASARC)](https://heasarc.gsfc.nasa.gov/W3Browse/star-catalog/bsc5p.html)
   are transformed via `(RA, Dec) → (Alt, Az)` from each location's real

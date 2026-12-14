@@ -832,7 +832,102 @@ def star_plate(image, sc, place, args, colors):
                 brightest_stars=visible[:6])
 
 
-def sky_plate(image, sc, place, args, colors, peak):
+def halftone(xx, yy, tone, cell, angle=15.0):
+    a = math.radians(angle)
+    X = xx * math.cos(a) + yy * math.sin(a)
+    Y = -xx * math.sin(a) + yy * math.cos(a)
+    fx = np.mod(X, cell) - cell / 2.0
+    fy = np.mod(Y, cell) - cell / 2.0
+    return np.clip(cell * 0.62 * np.sqrt(np.clip(tone, 0.0, 1.0)) - np.hypot(fx, fy) + 0.5, 0.0, 1.0)
+
+
+def riso_sun_radius(args):
+    return max(2, round(sun_radius(args) * 2.10))
+
+
+def riso_plate(image, sc, g, place, args, colors, peak):
+    """Two-drum Risograph fluorescent-pink sun, diagonal halftone sky glow, and sunlit slope blush."""
+    w, h = image.size
+    p = args.pixel_size
+    s = h / 1000.0
+    base_r = sun_radius(args)
+    r = riso_sun_radius(args)
+    sky_line = sc.silhouette * p
+    summit = peak[0] * p if peak is not None else w / 2
+    target = 0.72 if summit <= w / 2 else 0.28
+    reach = max(1, round(base_r / p))
+    ridge = ndi.gaussian_filter1d(np.minimum(sky_line, h), max(1, reach / 6))
+    cols = np.arange(reach, sc.W - reach)
+    xs = cols * p + p // 2
+    valid = (xs > 0.16 * w) & (xs < 0.84 * w) & (np.abs(xs - summit) > 2.1 * base_r)
+    if args.mode == 'lockscreen':
+        valid &= np.abs(xs - w / 2) > 0.14 * w + r
+    elif args.split_dual or w > 3 * h:
+        valid &= np.abs(xs - w / 2) > 1.15 * r
+    valid &= (ridge[cols] < 0.88 * h) & (ridge[cols] > 1.25 * r)
+    if not valid.any():
+        return None
+    cols_v, xs_v = cols[valid], xs[valid]
+    valley = ridge[cols_v] - np.maximum(ridge[cols_v - reach], ridge[cols_v + reach])
+    row = sc.Y.argmin(axis=0)
+    edge = sc.edge_fade(sc.u_at(row, np.arange(sc.W)), sc.vs[row])
+    support = ndi.minimum_filter1d(edge, 2 * reach + 1)
+    score = valley / base_r - 0.78 * np.abs(xs_v / w - target) + support[cols_v]
+    k = score.argmax()
+    cx = int(xs_v[k])
+    cy = max(round(float(ridge[cols_v[k]]) - 0.42 * r), r + round(0.06 * h))
+
+    # Measure the summit callout box on an empty canvas so halftone dots naturally
+    # shrink around the Baskerville type (no visible rectangular knockout).
+    probe = Image.new('RGB', image.size, ImageColor.getrgb(colors.bg))
+    callout = annotate(probe, sc, place, args, colors, peak, dict(celestial_pos=(cx, cy)))
+
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    sky_col = np.repeat(sky_line, p)[:w]
+    sky_mask = (yy < sky_col[None, :]).astype(np.float32)
+
+    d = np.hypot(xx - cx, yy - cy)
+    halo_tone = np.clip(1.0 - d / (1.55 * h), 0.0, 1.0) ** 1.75 * 0.80 * sky_mask
+    if callout and 'box' in callout:
+        bl, bt, br, bb = callout['box']
+        bx, by = 0.5 * (bl + br), 0.5 * (bt + bb)
+        rx = max(1.0, 0.5 * (br - bl) + 34.0 * s)
+        ry = max(1.0, 0.5 * (bb - bt) + 26.0 * s)
+        ed = np.hypot((xx - bx) / rx, (yy - by) / ry)
+        relief = smooth(np.clip((ed - 0.58) / 0.82, 0.0, 1.0))
+        halo_tone *= relief
+
+    pink = halftone(xx, yy, halo_tone, cell=11.0 * s, angle=15.0) * sky_mask
+    sun_disc = np.clip((r - d) / 1.5, 0.0, 1.0) * sky_mask * 0.92
+    pink = np.maximum(pink, sun_disc)
+
+    g_mask_hr = np.repeat(np.repeat(g['mask'].astype(np.float32), p, axis=0), p, axis=1)[:h, :w]
+    g_shade_hr = np.repeat(np.repeat(g['shade'].astype(np.float32), p, axis=0), p, axis=1)[:h, :w]
+    g_edge_hr = np.repeat(np.repeat(g['edge'].astype(np.float32), p, axis=0), p, axis=1)[:h, :w]
+    g_h_hr = np.repeat(np.repeat(g['h'].astype(np.float32), p, axis=0), p, axis=1)[:h, :w]
+    y_env = np.repeat(np.repeat(
+        envelope(sc, *np.meshgrid(np.arange(sc.W), np.arange(sc.H))).astype(np.float32),
+        p, axis=0), p, axis=1)[:h, :w]
+    pres = np.clip((g_h_hr - 0.12) / 1.25, 0.0, 1.0) * y_env * g_edge_hr
+    slope_tone = g_mask_hr * pres * (g_shade_hr ** 2) * 0.48
+    pink = np.maximum(pink, halftone(xx, yy, slope_tone, cell=6.8 * s, angle=15.0))
+
+    rng = np.random.default_rng(42)
+    tex = np.clip(
+        1.0 - 0.20 * np.abs(rng.standard_normal((h, w)).astype(np.float32))
+        * ndi.gaussian_filter(rng.random((h, w)).astype(np.float32), 1.4),
+        0.0, 1.0,
+    )
+    pink = ndi.shift(pink, (-2.2 * s, 3.2 * s), order=1) * tex
+
+    base_rgb = np.asarray(image, dtype=np.float32) / 255.0
+    pink_rgb = np.array(ImageColor.getrgb(args.riso_color), dtype=np.float32) / 255.0
+    out_rgb = base_rgb * (1.0 - pink[..., None] * (1.0 - pink_rgb[None, None, :]))
+    image.paste(Image.fromarray(np.rint(np.clip(out_rgb, 0.0, 1.0) * 255.0).astype(np.uint8)))
+    return cx, cy
+
+
+def sky_plate(image, sc, g, place, args, colors, peak):
     sky = dict(celestial_pos=None, star_count=0, brightest_stars=[])
     if args.stars == 'on' or (args.stars == 'auto' and colors.is_dark):
         sky.update(star_plate(image, sc, place, args, colors))
@@ -840,6 +935,9 @@ def sky_plate(image, sc, place, args, colors, peak):
         moon = args.moon
         sky['celestial_pos'] = moon_plate(image, sc, args.pixel_size, moon, colors.celestial)
         sky['moon'] = dict(phase=moon.phase, tilt=moon.tilt, pos=moon.pos, radius=moon.radius)
+    elif args.celestial == 'sun' and args.riso_glow and not colors.is_dark:
+        sky['celestial_pos'] = riso_plate(image, sc, g, place, args, colors, peak)
+        sky['riso_glow'] = args.riso_color
     elif args.celestial == 'sun':
         sky['celestial_pos'] = sun_plate(image, sc, args, colors, peak)
     return sky
@@ -944,9 +1042,16 @@ def clear_sky(image, sc, args, colors, sky, box):
     # Reserve the whole disc, including a crescent's unlit side.
     if sky['celestial_pos'] is not None:
         cx, cy = sky['celestial_pos']
-        radius = args.moon.radius if args.moon else sun_radius(args)
+        if args.moon:
+            radius = args.moon.radius
+        elif args.riso_glow and not colors.is_dark:
+            radius = riso_sun_radius(args)
+        else:
+            radius = sun_radius(args)
         if math.hypot(max(left - cx, cx - right, 0), max(top - cy, cy - bottom, 0)) <= radius + p:
             return False
+    if args.riso_glow and not colors.is_dark:
+        return True
     # Avoid printed stars and registration marks; allow the paper's grain.
     return all(lo >= bg - 4 and hi <= bg + 4 for (lo, hi), bg in
                zip(image.crop(box).getextrema(), ImageColor.getrgb(colors.bg)))
@@ -1057,7 +1162,7 @@ def render(args):
     sc = frame(t, place, args)
     image, g, hit = print_plate(sc, args, colors)
     peak = sc.peaks_screen([sc.t.summit])[0]
-    sky = sky_plate(image, sc, place, args, colors, peak)
+    sky = sky_plate(image, sc, g, place, args, colors, peak)
     survey_plate(image, sc, g, args, colors)
     # Audit terrain before the graphic annotations, which are deliberately outside the DEM.
     below = np.arange(sc.H)[:, None] > sc.Y[0] + 1
@@ -1081,7 +1186,8 @@ def render(args):
         w, h = image.size
         for side, left, right in [('left', 0, w // 2), ('right', w // 2, w)]:
             image.crop((left, 0, right, h)).save(out.with_name(f'{out.stem}_{side}.png'))
-    counts = {rgb: count for count, rgb in image.getcolors(maxcolors=65536)}
+    raw_colors = image.getcolors(maxcolors=65536) or []
+    counts = {rgb: count for count, rgb in raw_colors}
     pct = lambda color: round(100 * counts.get(ImageColor.getrgb(color), 0) / math.prod(image.size), 3)
     ground = pct(colors.bg)
     if colors.paper_grain:
@@ -1157,6 +1263,9 @@ def parse_args(argv=None):
     ap.add_argument('--stars', choices=('auto', 'on', 'off'), default='auto', help='auto: dark palettes only')
     ap.add_argument('--star-scale', type=positive, default=1.0, help='native pixel star size multiplier')
     ap.add_argument('--scroll-frame', action='store_true', help='registration border and seal on paper desktops')
+    ap.add_argument('--riso-glow', action='store_true',
+                    help='two-drum Risograph pink sun, diagonal halftone sky glow, and sunlit slope blush on light plates')
+    ap.add_argument('--riso-color', default='#FF4785', help='Risograph spot ink hex color for --riso-glow')
     ap.add_argument('--collar', choices=('off',), default='off', help='bottom margins are always clear')
     ap.add_argument('--label-style', choices=('auto', 'editorial', 'none'), default='auto',
                     help='stacked summit callout on both desktops and lockscreens, or no text')
